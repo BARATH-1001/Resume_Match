@@ -1,16 +1,32 @@
-# Light and dark themes. Each visitor gets their own: by default it follows their device
+# "Career Studio" light and dark themes. Each visitor gets their own: it follows their device
 # setting, and they can switch in the app menu (top right). Colours must match ui.THEMES.
 [theme.light]
-primaryColor = "#4338CA"
-backgroundColor = "#F6F6FB"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#16163A"
+primaryColor = "#0E4D3A"
+backgroundColor = "#FAF6EE"
+secondaryBackgroundColor = "#F4EEE2"
+textColor = "#1D1C17"
+borderColor = "#E7DFCF"
+baseRadius = "0.75rem"
+
+[theme.light.sidebar]
+backgroundColor = "#0E3B2E"
+secondaryBackgroundColor = "#174C3C"
+textColor = "#F3EBDA"
+primaryColor = "#E89A0C"
 
 [theme.dark]
-primaryColor = "#A5B4FC"
-backgroundColor = "#0C0B1D"
-secondaryBackgroundColor = "#15142E"
-textColor = "#ECECFA"
+primaryColor = "#6FD3A8"
+backgroundColor = "#0E1311"
+secondaryBackgroundColor = "#1D2521"
+textColor = "#EFEBE2"
+borderColor = "#2A332E"
+baseRadius = "0.75rem"
+
+[theme.dark.sidebar]
+backgroundColor = "#0A1E17"
+secondaryBackgroundColor = "#123128"
+textColor = "#E7E1D2"
+primaryColor = "#FFC14D"
 
 [server]
 maxUploadSize = 20

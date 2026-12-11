@@ -9,17 +9,21 @@ Colleges and trainers can check a whole batch of resumes and download a placemen
 
 **Stack:** Python · pandas · scikit-learn · LightGBM · sentence-transformers · SQL (SQLite) · Streamlit · Power BI
 
-| Home | Resume report |
+| Home: upload and go | Your scorecard (match ring, ₹ salary range, next skill) |
 |---|---|
-| ![Home](docs/screenshots/home.jpg) | ![Resume report](docs/screenshots/resume_report.jpg) |
-| **Job market (₹ salary by experience)** | **Model results** |
+| ![Home](docs/screenshots/home.jpg) | ![Scorecard](docs/screenshots/resume_report.jpg) |
+| **Your skills: have vs. missing** | **Dark mode** |
+| ![Skills](docs/screenshots/skills.jpg) | ![Dark mode](docs/screenshots/dark_mode.jpg) |
+| **Indian job market (₹ salary by experience)** | **How accurate is it?** |
 | ![Job market](docs/screenshots/job_market.jpg) | ![Model results](docs/screenshots/results.jpg) |
+
+**Design ("Career Studio"):** warm paper and deep pine with marigold accents, a serif display face (Fraunces) for headlines, Plus Jakarta Sans for text and JetBrains Mono for numbers, a side menu, and a matching dark mode. The home page *is* the resume checker: upload on the first screen, results right below (role cards with match rings, a ₹ salary range bar, a numbered learning plan, have/missing skill chips).
 
 ## What it does
 
 | Page | For | Output |
 |---|---|---|
-| **Check My Resume** | Students and job seekers | Skills found (editable), years of experience (read from the resume), best-fit roles, match %, missing skills with match gain and ₹ salary effect, ₹ salary range, PDF report |
+| **Check my resume** (home) | Students and job seekers | Skills found (editable), years of experience (read from the resume), best-fit roles, match %, missing skills with match gain and ₹ salary effect, ₹ salary range, PDF report |
 | **Match a Job** | Students and job seekers | Fit verdict (Good / Potential / No Fit / Unclear) for one pasted job description, plus skills you have and lack |
 | **Batch Report** | Colleges, trainers, placement teams | Match % per candidate, the most common skill gaps in the batch, PDF / Excel / CSV downloads |
 | **Job Market** | Everyone | ₹ salary by role and experience, most-requested skills, skills per role, skills linked to higher pay (India) |

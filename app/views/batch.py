@@ -45,8 +45,9 @@ def _read_inputs(files, csv) -> tuple[dict[str, str], list[str]]:
 
 
 def render() -> None:
-    ui.page_head("Batch Report", "For colleges, trainers and placement teams: check a whole "
-                 "batch of resumes against one target role.")
+    ui.page_head("Batch report", "For colleges, trainers and placement teams: check a whole "
+                 "batch of resumes against one target role.",
+                 kicker="For colleges & trainers")
     ui.guide(["Upload resumes (files or one CSV)", "Choose the target role",
               "See who is ready and the common gaps", "Download PDF / Excel"])
 

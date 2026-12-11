@@ -13,9 +13,10 @@ BANDS = ["0-1", "1-3", "3-6", "6-10", "10+"]
 
 def render() -> None:
     m = ui.metrics()["india_data"]
-    ui.page_head("Indian IT Job Market", f"What Indian employers asked for in "
+    ui.page_head("Indian IT job market", f"What Indian employers asked for in "
                  f"{m['postings']:,} IT job postings (Naukri, 2024) and what "
-                 f"{m['salary_postings']:,} postings with a salary paid.")
+                 f"{m['salary_postings']:,} postings with a salary paid.",
+                 kicker="Market insights")
     T = ui.theme()
     d = ui.demand().copy()
     d["Category"] = d["category"].map(CATEGORY_NAMES)

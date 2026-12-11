@@ -10,8 +10,9 @@ def _ci(v) -> str:
 
 
 def render() -> None:
-    ui.page_head("Model Results", "How accurate each part is, measured on data the models "
-                 "never saw while training. Honest numbers, including the weak spots.")
+    ui.page_head("How accurate is it?", "How accurate each part is, measured on data the models "
+                 "never saw while training. Honest numbers, including the weak spots.",
+                 kicker="Honest numbers")
     m = ui.metrics()
     T = ui.theme()
 
@@ -97,3 +98,23 @@ def render() -> None:
                'tested on 20% held back. L = lakh rupees per year. Baseline = median salary of '
                'the same role and experience band. Salaries for the same role and experience '
                'still vary a lot between companies, so the app always shows a range.')
+
+    ui.section(5, "Where the data comes from")
+    d = m["india_data"]
+    st.markdown(
+        '<table class="spec"><tr><th>Data</th><th>What it is</th><th>Used for</th></tr>'
+        f'<tr><td>Naukri jobs dataset (muhammetakkurt, CC BY-NC 4.0)</td><td>{d["postings"]:,} '
+        'Indian IT postings (2024) with skills, experience, city and some salaries</td>'
+        '<td>34 IT roles, what each role asks for, role model, salary model</td></tr>'
+        '<tr><td>India salary benchmarks 2026 (HarshitKZ, CC BY-NC 4.0)</td><td>Indian IT '
+        f'postings 2024-26 with a ₹ salary range ({d["salary_from_benchmarks"]:,} used)</td>'
+        '<td>Salary model (more salary examples)</td></tr>'
+        '<tr><td>cnamuangtoun/resume-job-description-fit</td><td>8,000 resume + job pairs '
+        'labelled Good / Potential / No Fit</td><td>The "Match a job" fit model</td></tr>'
+        '<tr><td>opensporks/resumes (CC0)</td><td>2,484 real resumes</td><td>Hand-checking '
+        'skill finding, sample batch</td></tr>'
+        '<tr><td>lukebarousse/data_jobs (Apache-2.0)</td><td>785,741 job postings (2023)</td>'
+        '<td>SQL database and Power BI dashboard</td></tr></table>',
+        unsafe_allow_html=True)
+    st.caption("The two Indian datasets allow non-commercial use with credit; this project is "
+               "non-commercial and credits their authors.")

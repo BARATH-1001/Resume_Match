@@ -10,9 +10,9 @@ from fpdf import FPDF
 from .analyse import Analysis
 from .skills import SKILLS, names
 
-NAVY, GOLD, INK, MUTED = (55, 48, 163), (232, 137, 12), (22, 22, 58), (95, 98, 131)
-LINE, PANEL = (227, 227, 241), (246, 246, 251)
-GOOD, WARN, BAD = (5, 150, 105), (217, 119, 6), (200, 60, 60)
+NAVY, GOLD, INK, MUTED = (14, 77, 58), (232, 154, 12), (29, 28, 23), (107, 103, 92)
+LINE, PANEL = (231, 223, 207), (250, 246, 238)
+GOOD, WARN, BAD = (46, 155, 98), (208, 131, 9), (207, 75, 90)
 
 
 def match_rgb(pct: float):

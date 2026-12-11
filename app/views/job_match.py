@@ -11,8 +11,9 @@ from .resume import load_resume_input
 
 
 def render() -> None:
-    ui.page_head("Match a Job", "Paste a job description and see how well a resume fits that "
-                 "exact job.")
+    ui.page_head("Match a job", "Paste a job description and see how well a resume fits that "
+                 "exact job.",
+                 kicker="Resume vs. one job")
     ui.guide(["Choose the resume", "Paste the job description", "See the fit and the gaps"])
 
     ui.section(1, "The resume")
