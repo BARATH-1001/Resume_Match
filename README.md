@@ -12,12 +12,12 @@ Colleges and trainers can check a whole batch of resumes and download a placemen
 | Home: upload and go | Your scorecard (match ring, ₹ salary range, next skill) |
 |---|---|
 | ![Home](docs/screenshots/home.jpg) | ![Scorecard](docs/screenshots/resume_report.jpg) |
-| **Your skills: have vs. missing** | **Dark mode** |
-| ![Skills](docs/screenshots/skills.jpg) | ![Dark mode](docs/screenshots/dark_mode.jpg) |
+| **Dark mode: scorecard** | **Dark mode: home** |
+| ![Dark scorecard](docs/screenshots/skills.jpg) | ![Dark mode](docs/screenshots/dark_mode.jpg) |
 | **Indian job market (₹ salary by experience)** | **How accurate is it?** |
 | ![Job market](docs/screenshots/job_market.jpg) | ![Model results](docs/screenshots/results.jpg) |
 
-**Design ("Career Studio"):** warm paper and deep pine with marigold accents, a serif display face (Fraunces) for headlines, Plus Jakarta Sans for text and JetBrains Mono for numbers, a side menu, and a matching dark mode. The home page *is* the resume checker: upload on the first screen, results right below (role cards with match rings, a ₹ salary range bar, a numbered learning plan, have/missing skill chips).
+**Design ("Career Studio", Ocean & Coral palette):** soft ivory with a deep-navy side menu, coral as the main colour and teal as the accent, a serif display face (Fraunces) for headlines, Plus Jakarta Sans for text and JetBrains Mono for numbers, a side menu, and a matching dark mode. The home page *is* the resume checker: upload on the first screen, results right below (role cards with match rings, a ₹ salary range bar, a numbered learning plan, have/missing skill chips).
 
 ## What it does
 

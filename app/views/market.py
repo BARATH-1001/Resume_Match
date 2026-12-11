@@ -34,8 +34,8 @@ def render() -> None:
     b = b.sort_values(["role", "order"])
     if len(b):
         fig = px.line(b, x="exp_band", y="median_lpa", color="role", markers=True,
-                      color_discrete_sequence=[T["violet"], T["coral"], T["mint"], T["sky"],
-                                               T["bad"], T["pink"]],
+                      color_discrete_sequence=[T["violet"], T["sky"], T["coral"], T["amber"],
+                                               "#7B61FF", T["pink"]],
                       category_orders={"exp_band": BANDS},
                       labels={"exp_band": "Years of experience", "median_lpa": "Median ₹ LPA",
                               "role": ""}, hover_data={"postings": True})

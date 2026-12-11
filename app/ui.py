@@ -1,8 +1,8 @@
 """Shared look & feel and data access for the ResumeMatch app (all pages import this).
 
-Design: "Career Studio" - warm paper, deep pine and marigold, a serif display face for
+Design: "Career Studio" in Ocean & Coral - soft ivory, deep navy, coral and teal, a serif display face for
 headlines (Fraunces), a friendly sans for text (Plus Jakarta Sans) and a mono face for
-numbers (JetBrains Mono). Navigation lives in a pine side panel.
+numbers (JetBrains Mono). Navigation lives in a navy side panel.
 """
 
 from __future__ import annotations
@@ -18,28 +18,28 @@ from resumematch.india_models import RolePredictor, SalaryModelINR
 from resumematch.matcher import FitModel
 
 # --------------------------------------------------------------------------- palettes
-# Keys (kept for all pages): violet = primary (pine), coral = accent (marigold),
+# Keys (kept for all pages): violet = primary (coral), coral = accent (teal),
 # mint = good, amber = caution, bad = gap / negative, sky = info, pink = neutral.
 THEMES = {
     False: {
-        "name": "Studio paper",
-        "bg": "#FAF6EE", "surface": "#FFFFFF", "surface2": "#F4EEE2", "ink": "#1D1C17",
-        "muted": "#6B675C", "border": "#E7DFCF", "violet": "#0E4D3A", "coral": "#E89A0C",
-        "mint": "#2E9B62", "amber": "#D08309", "sky": "#2C7DA0", "pink": "#A39E92",
-        "bad": "#CF4B5A", "on_primary": "#FFFFFF", "side": "#0E3B2E", "side_ink": "#F3EBDA",
-        "plot_template": "plotly_white", "grid": "#EEE7DA",
+        "name": "Ocean & Coral (light)",
+        "bg": "#F7F4EF", "surface": "#FFFFFF", "surface2": "#F1ECE4", "ink": "#0F1B2D",
+        "muted": "#5B6577", "border": "#E5DED3", "violet": "#E04E2F", "coral": "#0E9F94",
+        "mint": "#1F9D6B", "amber": "#E59A1C", "sky": "#2F6FB5", "pink": "#8A94A6",
+        "bad": "#D6455D", "on_primary": "#FFFFFF", "side": "#0B2545", "side_ink": "#E8EEF7",
+        "plot_template": "plotly_white", "grid": "#ECE6DC",
     },
     True: {
-        "name": "Studio night",
-        "bg": "#0E1311", "surface": "#161C19", "surface2": "#1D2521", "ink": "#EFEBE2",
-        "muted": "#A3A89F", "border": "#2A332E", "violet": "#6FD3A8", "coral": "#FFC14D",
-        "mint": "#4CC38A", "amber": "#F4B740", "sky": "#6CB4D6", "pink": "#8E958D",
-        "bad": "#F2727F", "on_primary": "#0E1311", "side": "#0A1E17", "side_ink": "#E7E1D2",
-        "plot_template": "plotly_dark", "grid": "#26302B",
+        "name": "Ocean & Coral (dark)",
+        "bg": "#0B1220", "surface": "#121B2E", "surface2": "#18233A", "ink": "#EEF1F6",
+        "muted": "#9AA6BD", "border": "#24314A", "violet": "#FF7A5C", "coral": "#2DD4BF",
+        "mint": "#34D399", "amber": "#FBBF24", "sky": "#60A5FA", "pink": "#94A3B8",
+        "bad": "#F87171", "on_primary": "#0B1220", "side": "#070D19", "side_ink": "#E3E8F2",
+        "plot_template": "plotly_dark", "grid": "#1E2A40",
     },
 }
-COLORWAY = ["#0E4D3A", "#E89A0C", "#2C7DA0", "#CF4B5A", "#2E9B62", "#8B5E3C", "#7A6FB0",
-            "#A39E92", "#5FA8A0", "#D9A441"]
+COLORWAY = ["#E04E2F", "#0B2545", "#0E9F94", "#F2A541", "#7B61FF", "#3D8BD9", "#C2417A",
+            "#8A94A6", "#1F9D6B", "#B07D48"]
 px.defaults.color_discrete_sequence = COLORWAY
 
 
@@ -83,7 +83,9 @@ footer, [data-testid="stToolbarActions"], [data-testid="stAppDeployButton"],
 h1, h2, h3, h4 {font-family:var(--serif) !important; color:var(--ink); letter-spacing:-.01em;}
 
 /* ---------- side panel */
-[data-testid="stSidebar"] {background:var(--side) !important; border-right:none;}
+[data-testid="stSidebar"] {border-right:none;
+  background:radial-gradient(120% 60% at 0% 0%, rgba(255,122,92,.22), transparent 60%),
+             linear-gradient(180deg,#0B2545 0%,#0A1C36 100%) !important;}
 [data-testid="stSidebar"] * {color:var(--side_ink);}
 .side-head {font-family:var(--mono); font-size:.66rem; letter-spacing:.16em;
   text-transform:uppercase; opacity:.55; margin:16px 10px 4px;}
@@ -95,13 +97,14 @@ h1, h2, h3, h4 {font-family:var(--serif) !important; color:var(--ink); letter-sp
   font-size:.93rem;}
 .side-brand {display:flex; gap:10px; align-items:center; margin:4px 4px 18px;}
 .side-brand .mark {width:40px; height:40px; border-radius:12px; display:grid;
-  place-items:center; background:var(--coral); color:#1D1C17 !important;
+  place-items:center; background:linear-gradient(135deg,#FF7A5C,#E04E2F);
+  color:#FFFFFF !important; box-shadow:0 6px 16px -6px rgba(224,78,47,.7);
   font-family:var(--serif); font-weight:700; font-size:1.3rem;}
 .side-brand .nm {font-family:var(--serif); font-weight:700; font-size:1.3rem; line-height:1;}
 .side-brand .tg {font-size:.72rem; opacity:.7; margin-top:4px;}
 .side-note {margin:14px 8px 0; padding:12px 14px; border-radius:12px;
   background:rgba(255,255,255,.06); font-size:.8rem; line-height:1.45;}
-.side-note b {color:var(--coral) !important;}
+.side-note b {color:#FF9A80 !important;}
 
 /* ---------- hero (home) */
 .kicker {font-family:var(--mono); font-size:.72rem; letter-spacing:.16em;
@@ -109,7 +112,7 @@ h1, h2, h3, h4 {font-family:var(--serif) !important; color:var(--ink); letter-sp
 .display {font-family:var(--serif); font-size:2.9rem; line-height:1.05; font-weight:600;
   color:var(--ink); margin:12px 0 14px; letter-spacing:-.02em;}
 .display em {font-style:italic; color:var(--violet);
-  background:linear-gradient(transparent 62%, light-dark(#F8D78A,#5A4413) 62%);
+  background:linear-gradient(transparent 62%, light-dark(#FFD6C9,#5A2A1E) 62%);
   padding:0 4px;}
 .lede {color:var(--muted); font-size:1.06rem; line-height:1.55; max-width:520px;}
 .facts {display:flex; gap:22px; margin-top:22px; flex-wrap:wrap;}
@@ -167,7 +170,7 @@ h1, h2, h3, h4 {font-family:var(--serif) !important; color:var(--ink); letter-sp
 .band .track {position:relative; height:14px; border-radius:999px; background:var(--surface2);
   border:1px solid var(--border);}
 .band .fill {position:absolute; top:-1px; bottom:-1px; border-radius:999px;
-  background:linear-gradient(90deg, light-dark(#F8D78A,#5A4413), var(--coral));}
+  background:linear-gradient(90deg, var(--coral), var(--violet));}
 .band .mid {position:absolute; top:-7px; width:4px; height:26px; border-radius:2px;
   background:var(--ink); transform:translateX(-2px);}
 .band .lab {display:flex; justify-content:space-between; margin-top:12px;
@@ -182,7 +185,7 @@ h1, h2, h3, h4 {font-family:var(--serif) !important; color:var(--ink); letter-sp
 .roles {display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px;}
 .role {background:var(--surface); border:1px solid var(--border); border-radius:12px;
   padding:12px 14px; display:flex; gap:12px; align-items:center;}
-.role.on {border:2px solid var(--violet); background:light-dark(#EEF5F1,#14251E);}
+.role.on {border:2px solid var(--violet); background:light-dark(#FFF3EE,#2A1B1E);}
 .role b {font-size:.88rem; color:var(--ink); display:block; line-height:1.25;}
 .role span {font-size:.75rem; color:var(--muted);}
 
@@ -190,7 +193,7 @@ h1, h2, h3, h4 {font-family:var(--serif) !important; color:var(--ink); letter-sp
 .chips {display:flex; flex-wrap:wrap; gap:7px;}
 .chip {display:inline-flex; gap:6px; align-items:center; padding:5px 11px;
   border-radius:999px; font-size:.82rem; font-weight:600;}
-.chip.have {background:light-dark(#E3F2EA,#173326); color:light-dark(#1E6B45,#7FD9AA);}
+.chip.have {background:light-dark(#DDF3F0,#0F2E2D); color:light-dark(#0B7A71,#5EE6D3);}
 .chip.miss {border:1.5px dashed var(--bad); color:var(--bad); background:transparent;}
 .chip.other {background:var(--surface2); color:var(--muted); font-weight:500;}
 .chip i {font-style:normal; font-family:var(--mono); font-size:.72rem; opacity:.85;}
@@ -209,7 +212,8 @@ h1, h2, h3, h4 {font-family:var(--serif) !important; color:var(--ink); letter-sp
   font-weight:700;}
 .path .meter {height:5px; border-radius:3px; background:var(--surface2); margin-top:8px;
   overflow:hidden;}
-.path .meter i {display:block; height:100%; background:var(--coral); border-radius:3px;}
+.path .meter i {display:block; height:100%; border-radius:3px;
+  background:linear-gradient(90deg, var(--coral), var(--violet));}
 
 /* how-it-works cards */
 .how {display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:8px;}
@@ -225,11 +229,11 @@ h1, h2, h3, h4 {font-family:var(--serif) !important; color:var(--ink); letter-sp
 /* misc */
 .pill {display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px;
   white-space:nowrap; font-size:.74rem; font-weight:700;}
-.say {background:light-dark(#FFF7E6,#221C10); border:1px solid light-dark(#F3DDAD,#3D321B);
+.say {background:light-dark(#EAF6F5,#0E2328); border:1px solid light-dark(#BFE5E1,#1C4247);
   border-radius:12px; padding:12px 16px; color:var(--ink); font-size:.92rem; margin:10px 0 4px;}
 .badge-row span {display:inline-block; margin:4px 6px 0 0; padding:4px 11px;
   border-radius:999px; font-size:.8rem; font-weight:600;
-  background:light-dark(#E3F2EA,#173326); color:light-dark(#1E6B45,#7FD9AA);}
+  background:light-dark(#DDF3F0,#0F2E2D); color:light-dark(#0B7A71,#5EE6D3);}
 .spec {width:100%; border-collapse:collapse; background:var(--surface);
   border:1px solid var(--border); border-radius:12px; overflow:hidden; font-size:.88rem;
   margin-bottom:6px;}
@@ -248,13 +252,18 @@ h1, h2, h3, h4 {font-family:var(--serif) !important; color:var(--ink); letter-sp
   color:var(--on_primary) !important;}
 .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {
   filter:brightness(1.1);}
-[data-testid="stFileUploaderDropzone"] {border:2px dashed var(--coral) !important;
-  background:light-dark(#FFFBF2,#1B1A12) !important; border-radius:14px !important;
+[data-testid="stFileUploaderDropzone"] {border:2px dashed var(--violet) !important;
+  background:light-dark(#FFF7F3,#1A1625) !important; border-radius:14px !important;
   padding:22px !important;}
 .stTabs [data-baseweb="tab-list"] {gap:4px; border-bottom:1px solid var(--border);}
 .stTabs [data-baseweb="tab"] {padding:10px 16px;}
 .stTabs [data-baseweb="tab"] p {font-weight:700; font-size:.92rem;}
-[data-baseweb="tag"] {border-radius:999px !important;}
+[data-testid="stMultiSelectTagsContainer"] > span > span {border-radius:999px !important;
+  background:light-dark(#FFE9E2,#3A201D) !important;
+  border:1px solid light-dark(#FBC9B9,#5C2E26) !important;}
+[data-testid="stMultiSelectTagsContainer"] > span > span * {
+  color:light-dark(#B8371C,#FFB4A1) !important; fill:light-dark(#B8371C,#FFB4A1) !important;
+  font-weight:600;}
 </style>
 """
 
@@ -263,8 +272,9 @@ h1, h2, h3, h4 {font-family:var(--serif) !important; color:var(--ink); letter-sp
 def mark_current(href: str) -> None:
     """Highlight the open page in the side menu (page links carry no 'current' flag)."""
     sel = f'[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"][href="{href}"]'
-    st.markdown(f"<style>{sel}{{background:var(--coral) !important;}}"
-                f"{sel} *{{color:#1D1C17 !important; font-weight:700 !important;}}</style>",
+    st.markdown(f"<style>{sel}{{background:linear-gradient(135deg,#FF7A5C,#E04E2F) "
+                f"!important; box-shadow:0 6px 16px -8px rgba(224,78,47,.8);}}"
+                f"{sel} *{{color:#FFFFFF !important; font-weight:700 !important;}}</style>",
                 unsafe_allow_html=True)
 
 
