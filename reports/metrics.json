@@ -70,5 +70,56 @@
       "embedding_cosine_only_auc_fit_vs_nofit": 0.624
     },
     "note": "official split: test jobs never seen in training, but most test resumes also appear in train. new_resumes_and_jobs: neither was seen in training."
+  },
+  "india_roles": {
+    "roles": 34,
+    "train_postings": 34925,
+    "test_postings": 8709,
+    "accuracy": 0.453,
+    "top3_accuracy": 0.696,
+    "macro_f1": 0.412,
+    "majority_baseline": 0.279
+  },
+  "india_salary": {
+    "train_postings": 6655,
+    "all": {
+      "test_postings": 1644,
+      "mae_lpa": 5.54,
+      "median_error_lpa": 3.51,
+      "median_pct_error": 0.325,
+      "r2": 0.361,
+      "in_10_90_range": 0.7,
+      "baseline_mae_lpa": 6.06,
+      "baseline_r2": 0.287
+    },
+    "with_skills_naukri": {
+      "test_postings": 941,
+      "mae_lpa": 4.96,
+      "median_error_lpa": 3.37,
+      "median_pct_error": 0.283,
+      "r2": 0.476,
+      "in_10_90_range": 0.666,
+      "baseline_mae_lpa": 5.6,
+      "baseline_r2": 0.374
+    },
+    "without_skills_benchmarks": {
+      "test_postings": 703,
+      "mae_lpa": 6.3,
+      "median_error_lpa": 3.66,
+      "median_pct_error": 0.421,
+      "r2": 0.207,
+      "in_10_90_range": 0.744,
+      "baseline_mae_lpa": 6.68,
+      "baseline_r2": 0.166
+    },
+    "baseline": "median salary of the same role and experience band (training data)",
+    "note": "salary = middle of the posted range, in lakh rupees per year (LPA)"
+  },
+  "india_data": {
+    "postings": 58314,
+    "roles": 34,
+    "salary_postings": 8299,
+    "salary_from_naukri": 4618,
+    "salary_from_benchmarks": 3681
   }
 }

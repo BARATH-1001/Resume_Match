@@ -10,9 +10,9 @@ from fpdf import FPDF
 from .analyse import Analysis
 from .skills import SKILLS, names
 
-NAVY, GOLD, INK, MUTED = (15, 94, 90), (194, 120, 14), (15, 29, 29), (90, 107, 107)
-LINE, PANEL = (221, 231, 230), (244, 248, 247)
-GOOD, WARN, BAD = (18, 128, 92), (194, 120, 14), (180, 68, 58)
+NAVY, GOLD, INK, MUTED = (55, 48, 163), (232, 137, 12), (22, 22, 58), (95, 98, 131)
+LINE, PANEL = (227, 227, 241), (246, 246, 251)
+GOOD, WARN, BAD = (5, 150, 105), (217, 119, 6), (200, 60, 60)
 
 
 def match_rgb(pct: float):
@@ -64,9 +64,9 @@ class _PDF(FPDF):
         self.set_font("Helvetica", "", 7.5)
         self.set_text_color(*MUTED)
         self.multi_cell(150, 3.6, _t(
-            "Match % = share of a role's in-demand skills (weighted by how often 2023 job "
-            "postings ask for them) that the resume shows. Salary figures are model "
-            "estimates for the US market (USD per year) from 2023 US postings with a salary."),
+            "Match % = share of a role's in-demand skills (weighted by how often Indian job "
+            "postings ask for them) that the resume shows. Salaries are model estimates in "
+            "LPA (lakh rupees per year) from 2024-26 Indian IT postings that showed a salary."),
             new_x="RIGHT", new_y="TOP")
         self.cell(30, 3.6, f"Page {self.page_no()}", align="R")
 
@@ -130,14 +130,21 @@ class _PDF(FPDF):
             self.ln()
 
 
-def _money(v) -> str:
-    return "-" if v is None or pd.isna(v) else f"${v:,.0f}"
+def lpa(v) -> str:
+    """12.5 -> 'Rs 12.5 LPA' (fpdf's built-in font has no rupee sign)."""
+    return "-" if v is None or pd.isna(v) else f"Rs {v:,.1f} LPA"
 
 
-def signed_money(v) -> str:
+def signed_lpa(v, symbol: str = "Rs ") -> str:
     if v is None or pd.isna(v):
         return "-"
-    return f"+${v:,.0f}" if v >= 0 else f"-${-v:,.0f}"
+    return f"+{symbol}{v:,.2f} L" if v >= 0 else f"-{symbol}{-v:,.2f} L"
+
+
+def salary_range(sal: dict | None, symbol: str = "Rs ") -> str:
+    if not sal:
+        return "-"
+    return f"{symbol}{sal['low']:,.1f} - {sal['high']:,.1f} LPA"
 
 
 def candidate_pdf(a: Analysis, name: str = "Candidate", institution: str = "") -> bytes:
@@ -150,20 +157,25 @@ def candidate_pdf(a: Analysis, name: str = "Candidate", institution: str = "") -
     pdf.set_font("Helvetica", "", 9.5)
     pdf.set_text_color(*MUTED)
     pdf.cell(0, 6, _t(f"Target role: {a.role}  |  {match_level(pct)}  |  "
-                      "salary: US market estimate"), new_x="LMARGIN", new_y="NEXT")
+                      f"{a.exp_years:g} yrs experience  |  {a.city}"),
+             new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
     core = len(a.match["matched"]) + len(a.match["missing"])
     pdf.stat_boxes([("Match for " + a.role, f"{pct:.0f}%", match_rgb(pct)),
                     ("Skills found in resume", str(len(a.skills)), NAVY),
                     ("In-demand skills covered", f"{len(a.match['matched'])} of {core}", NAVY),
-                    ("Est. US salary (USD/yr)", _money(a.salary_now), NAVY)])
+                    ("Est. salary (India)", lpa(a.salary_now), NAVY)])
+    if a.salary:
+        pdf.para(f"Likely salary range for {a.role} with {a.exp_years:g} years in {a.city}: "
+                 f"{salary_range(a.salary)} (typical {lpa(a.salary_now)}). About 7 in 10 similar "
+                 "postings fall inside a range like this.", size=8.5, color=MUTED)
     pdf.heading("Skills found in the resume")
     pdf.para(", ".join(names(a.skills)) or "No skills from our list were found.")
     pdf.heading("Skills to learn next")
     pdf.para("Ranked by how much they raise the match for this role.", size=8.5, color=MUTED)
     has_sal = "salary_gain" in a.gaps
     rows = [[r.skill_name, f"{r.pct_of_postings:.0f}%", f"+{r.match_gain:.1f} pts",
-             signed_money(r.salary_gain) if has_sal else "-"] for r in a.gaps.itertuples()]
+             signed_lpa(r.salary_gain) if has_sal else "-"] for r in a.gaps.itertuples()]
     pdf.table(["Skill", f"{a.role} postings asking for it", "Match gain", "Salary change"],
               [45, 60, 35, 40], rows, aligns=["L", "R", "R", "R"])
     pdf.heading("How this resume fits other roles")

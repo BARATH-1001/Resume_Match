@@ -231,7 +231,120 @@ def stage_fit() -> None:
     _save(m)
 
 
-STAGES = {"build": stage_build, "jobs": stage_jobs, "fit": stage_fit}
+def _exp_bucket(x):
+    return pd.cut(x, [-1, 1, 3, 6, 10, 100], labels=["0-1", "1-3", "3-6", "6-10", "10+"])
+
+
+def stage_india() -> None:
+    """Indian market: IT role prediction + salary in LPA (Naukri + India salary benchmarks)."""
+    from sklearn.metrics import f1_score as _f1
+
+    from resumematch import india
+    from resumematch.india_models import RolePredictor, SalaryModelINR
+
+    proc = data.PROCESSED
+    if not (proc / "india_jobs.parquet").exists():
+        india.build_india()
+    jobs = pd.read_parquet(proc / "india_jobs.parquet")
+    sal = pd.read_parquet(proc / "india_salaries.parquet")
+    prof = pd.read_parquet(proc / "india_role_profiles.parquet")
+    jobs["skills"] = jobs["skills"].map(list)
+    sal["skills"] = sal["skills"].map(lambda v: None if v is None else list(v))
+    m: dict = {}
+
+    # ---------------- role prediction (postings with at least 3 skills)
+    rj = jobs[jobs["skills"].map(len) >= 3].reset_index(drop=True)
+    test = np.random.default_rng(SEED).random(len(rj)) < 0.2
+    rp = RolePredictor().fit(rj.loc[~test, "skills"], rj.loc[~test, "role"], seed=SEED)
+    proba = rp.predict_proba(rj.loc[test, "skills"])
+    y = rj.loc[test, "role"].to_numpy()
+    cls = np.array(rp.roles)
+    pred = cls[proba.argmax(1)]
+    top3 = cls[np.argsort(-proba, 1)[:, :3]]
+    per_role = (pd.DataFrame({"role": y, "right": pred == y,
+                              "in_top3": (top3 == y[:, None]).any(1)})
+                .groupby("role").agg(test_postings=("right", "size"),
+                                     accuracy=("right", "mean"), top3=("in_top3", "mean"))
+                .round(3).sort_values("test_postings", ascending=False))
+    per_role.to_csv(REPORTS / "india_role_accuracy.csv")
+    m["india_roles"] = {
+        "roles": len(cls), "train_postings": int((~test).sum()),
+        "test_postings": int(test.sum()),
+        "accuracy": round(float((pred == y).mean()), 3),
+        "top3_accuracy": round(float((top3 == y[:, None]).any(1).mean()), 3),
+        "macro_f1": round(float(_f1(y, pred, average="macro")), 3),
+        "majority_baseline": round(float((y == pd.Series(rj.loc[~test, "role"])
+                                          .mode()[0]).mean()), 3)}
+    final_rp = RolePredictor().fit(rj["skills"], rj["role"], seed=SEED)
+    final_rp.meta = m["india_roles"]
+    final_rp.save(MODELS / "india_role_model.joblib")
+    prof.to_parquet(MODELS / "india_role_profiles.parquet", index=False)
+
+    # ---------------- salary in LPA
+    test = np.random.default_rng(SEED + 1).random(len(sal)) < 0.2
+    tr, te = sal[~test], sal[test]
+    sm = SalaryModelINR().fit(tr, seed=SEED)
+    mid, lo, hi = sm.predict(te), sm.predict(te, "p10"), sm.predict(te, "p90")
+    base = (tr.assign(b=_exp_bucket(tr["exp_years"]))
+            .groupby(["role", "b"], observed=True)["salary_lpa"].median())
+    tb = pd.MultiIndex.from_arrays([te["role"], _exp_bucket(te["exp_years"])])
+    base_pred = pd.Series(base.reindex(tb).to_numpy(), index=te.index).fillna(
+        tr["salary_lpa"].median()).to_numpy()
+    yt = te["salary_lpa"].to_numpy()
+
+    def block(mask):
+        e, eb = np.abs(yt[mask] - mid[mask]), np.abs(yt[mask] - base_pred[mask])
+        return {"test_postings": int(mask.sum()),
+                "mae_lpa": round(float(e.mean()), 2),
+                "median_error_lpa": round(float(np.median(e)), 2),
+                "median_pct_error": round(float(np.median(e / yt[mask])), 3),
+                "r2": round(float(r2_score(yt[mask], mid[mask])), 3),
+                "in_10_90_range": round(float(((yt[mask] >= lo[mask])
+                                                & (yt[mask] <= hi[mask])).mean()), 3),
+                "baseline_mae_lpa": round(float(eb.mean()), 2),
+                "baseline_r2": round(float(r2_score(yt[mask], base_pred[mask])), 3)}
+
+    with_sk = te["skills"].notna().to_numpy()
+    m["india_salary"] = {
+        "train_postings": int(len(tr)), "all": block(np.ones(len(te), bool)),
+        "with_skills_naukri": block(with_sk), "without_skills_benchmarks": block(~with_sk),
+        "baseline": "median salary of the same role and experience band (training data)",
+        "note": "salary = middle of the posted range, in lakh rupees per year (LPA)"}
+    final_sm = SalaryModelINR().fit(sal, seed=SEED)
+    final_sm.meta = m["india_salary"]
+    final_sm.save(MODELS / "india_salary_model.joblib")
+
+    # ---------------- small tables for the app's Indian job-market page
+    js = jobs[["job_id", "role", "family", "city", "skills", "sal_min", "sal_max",
+               "exp_min", "exp_max", "company", "posted"]]
+    from resumematch.skills import SKILLS as _SK
+
+    n_with = int((js["skills"].map(len) > 0).sum())
+    sal_sk = sal[sal["skills"].notna()][["salary_lpa", "skills"]].explode("skills").dropna()
+    sal_by = sal_sk.groupby("skills")["salary_lpa"].agg(salaried="size", median_lpa="median")
+    dem = (js[["job_id", "skills"]].explode("skills").dropna().groupby("skills").size()
+           .rename("postings").to_frame().join(sal_by).reset_index()
+           .rename(columns={"skills": "skill"}))
+    dem["skill_name"] = dem["skill"].map(lambda k: _SK[k].name)
+    dem["category"] = dem["skill"].map(lambda k: _SK[k].category)
+    dem["pct_of_postings"] = dem["postings"] / n_with
+    dem["salaried"] = dem["salaried"].fillna(0).astype(int)
+    dem.to_parquet(MODELS / "india_skill_demand.parquet", index=False)
+    by = (sal.assign(exp_band=_exp_bucket(sal["exp_years"]).astype(str))
+          .groupby(["role", "exp_band"], observed=True)["salary_lpa"]
+          .agg(postings="size", median_lpa="median",
+               p25_lpa=lambda v: v.quantile(0.25), p75_lpa=lambda v: v.quantile(0.75))
+          .reset_index())
+    by.to_parquet(MODELS / "india_salary_by_role.parquet", index=False)
+    m["india_data"] = {"postings": int(len(jobs)), "roles": int(jobs["role"].nunique()),
+                       "salary_postings": int(len(sal)),
+                       "salary_from_naukri": int((sal["source"] == "naukri").sum()),
+                       "salary_from_benchmarks": int((sal["source"] == "benchmarks").sum())}
+    _save(m)
+    print(json.dumps(m, indent=1))
+
+
+STAGES = {"build": stage_build, "jobs": stage_jobs, "fit": stage_fit, "india": stage_india}
 
 
 def main() -> None:

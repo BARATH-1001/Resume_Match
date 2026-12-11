@@ -8,36 +8,36 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from resumematch.india_models import RolePredictor, SalaryModelINR
 from resumematch.matcher import FitModel
-from resumematch.salary import SalaryModel
 
 # --------------------------------------------------------------------------- palettes
-# "Harbour" (light) and "Deep sea" (dark): teal primary with a warm amber accent.
+# "Indigo & Saffron": deep indigo primary, warm saffron accent, emerald for good news.
 # Keys: violet = primary, coral = accent, mint = positive, amber = caution, bad = negative.
 THEMES = {
     False: {
-        "name": "Harbour",
-        "streamlit": {"base": "light", "primaryColor": "#0F766E", "backgroundColor": "#F4F7F7",
+        "name": "Indigo light",
+        "streamlit": {"base": "light", "primaryColor": "#4338CA", "backgroundColor": "#F6F6FB",
                       "secondaryBackgroundColor": "#FFFFFF", "textColor": "#101828"},
-        "bg": "#F4F7F7", "surface": "#FFFFFF", "surface2": "#EEF4F3", "ink": "#0F1D1D",
-        "muted": "#5A6B6B", "border": "#DDE7E6", "violet": "#0F766E", "coral": "#C2780E",
-        "mint": "#12946B", "amber": "#E0961A", "sky": "#2F86C8", "pink": "#8A96A8",
+        "bg": "#F6F6FB", "surface": "#FFFFFF", "surface2": "#F0F0FA", "ink": "#16163A",
+        "muted": "#5F6283", "border": "#E3E3F1", "violet": "#4338CA", "coral": "#E8890C",
+        "mint": "#059669", "amber": "#D97706", "sky": "#0891B2", "pink": "#8A96A8",
         "bad": "#D64545", "on_primary": "#FFFFFF",
-        "hero": "linear-gradient(125deg,#082F2E 0%,#0F5E5A 55%,#1F6F8B 100%)",
+        "hero": "linear-gradient(125deg,#1E1B4B 0%,#3730A3 55%,#6D28D9 100%)",
         "card_shadow": "0 1px 2px rgba(16,24,40,.05), 0 6px 18px -8px rgba(16,24,40,.12)",
-        "plot_template": "plotly_white", "grid": "#E8EFEE",
+        "plot_template": "plotly_white", "grid": "#ECECF6",
     },
     True: {
-        "name": "Deep sea",
-        "streamlit": {"base": "dark", "primaryColor": "#2DD4BF", "backgroundColor": "#071615",
-                      "secondaryBackgroundColor": "#0E2422", "textColor": "#E6F2F1"},
-        "bg": "#071615", "surface": "#0E2422", "surface2": "#132E2B", "ink": "#E6F2F1",
-        "muted": "#8FA8A5", "border": "#1F3B38", "violet": "#2DD4BF", "coral": "#F5B544",
+        "name": "Indigo night",
+        "streamlit": {"base": "dark", "primaryColor": "#A5B4FC", "backgroundColor": "#0C0B1D",
+                      "secondaryBackgroundColor": "#15142E", "textColor": "#ECECFA"},
+        "bg": "#0C0B1D", "surface": "#15142E", "surface2": "#1C1B3A", "ink": "#ECECFA",
+        "muted": "#A0A1C4", "border": "#2A2950", "violet": "#A5B4FC", "coral": "#FBBF24",
         "mint": "#34C98E", "amber": "#F2B24C", "sky": "#5FB3F0", "pink": "#9AA6B8",
-        "bad": "#F07167", "on_primary": "#071615",
-        "hero": "linear-gradient(125deg,#0B2220 0%,#0F3F3B 60%,#173F52 100%)",
+        "bad": "#F87171", "on_primary": "#0C0B1D",
+        "hero": "linear-gradient(125deg,#15142E 0%,#2E2A78 60%,#4C1D95 100%)",
         "card_shadow": "0 1px 2px rgba(0,0,0,.45), 0 8px 24px -12px rgba(0,0,0,.6)",
-        "plot_template": "plotly_dark", "grid": "#1A3431",
+        "plot_template": "plotly_dark", "grid": "#24234A",
     },
 }
 
@@ -66,8 +66,8 @@ def _both() -> dict:
     L, D = THEMES[False], THEMES[True]
     out = {k: f"light-dark({L[k]}, {D[k]})" for k in L
            if isinstance(L[k], str) and L[k].startswith("#")}
-    out["hero"] = ("linear-gradient(125deg, light-dark(#082F2E, #0B2220) 0%, "
-                   "light-dark(#0F5E5A, #0F3F3B) 55%, light-dark(#1F6F8B, #173F52) 100%)")
+    out["hero"] = ("linear-gradient(125deg, light-dark(#1E1B4B, #15142E) 0%, "
+                   "light-dark(#3730A3, #2E2A78) 55%, light-dark(#6D28D9, #4C1D95) 100%)")
     out["card_shadow"] = ("0 1px 2px light-dark(rgba(16,24,40,.05), rgba(0,0,0,.45)), "
                           "0 6px 18px -8px light-dark(rgba(16,24,40,.12), rgba(0,0,0,.6))")
     return out
@@ -105,8 +105,8 @@ h1, h2, h3 {{color:var(--ink); letter-spacing:-.015em;}}
 /* brand */
 .brand {{display:flex; align-items:center; gap:12px;}}
 .brand .logo {{width:38px; height:38px; border-radius:8px; display:grid; place-items:center;
-  background:linear-gradient(135deg,#0F766E,#1F6F8B); color:#FDE68A; font-weight:700;
-  font-size:1.05rem; box-shadow:0 4px 12px -4px rgba(15,118,110,.5);}}
+  background:linear-gradient(135deg,#4338CA,#7C3AED); color:#FDE68A; font-weight:700;
+  font-size:1.05rem; box-shadow:0 4px 12px -4px rgba(67,56,202,.5);}}
 .brand .name {{font-weight:700; font-size:1.2rem; color:var(--ink); line-height:1;}}
 .brand .name span {{color:var(--gold);}}
 .brand .tag {{color:var(--muted); font-size:.76rem; margin-top:3px; letter-spacing:.02em;}}
@@ -114,7 +114,7 @@ h1, h2, h3 {{color:var(--ink); letter-spacing:-.015em;}}
 /* hero */
 .hero {{position:relative; overflow:hidden; background:{T['hero']}; border-radius:12px;
   padding:36px 40px 32px; color:white; margin-bottom:8px; border:1px solid rgba(255,255,255,.08);
-  box-shadow:0 12px 32px -16px rgba(8,47,46,.55);}}
+  box-shadow:0 12px 32px -16px rgba(30,27,75,.55);}}
 .hero:after {{content:""; position:absolute; inset:0; pointer-events:none;
   background-image:linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
@@ -171,7 +171,7 @@ h1, h2, h3 {{color:var(--ink); letter-spacing:-.015em;}}
 .profile {{display:flex; gap:14px; align-items:center;}}
 .avatar {{width:52px; height:52px; border-radius:8px; display:grid; place-items:center;
   font-weight:700; font-size:1.05rem; color:#FDE68A;
-  background:linear-gradient(135deg,#0F766E,#1F6F8B);}}
+  background:linear-gradient(135deg,#4338CA,#7C3AED);}}
 .profile .who {{font-size:1.2rem; font-weight:700; color:var(--ink);}}
 .profile .sub {{color:var(--muted); font-size:.85rem;}}
 .kv {{display:flex; justify-content:space-between; padding:9px 0;
@@ -324,18 +324,46 @@ def fit_model() -> FitModel:
 
 
 @st.cache_resource(show_spinner="Loading the salary model...")
-def salary_model() -> SalaryModel:
-    return SalaryModel.load(MODELS / "salary_model.joblib")
+def salary_model() -> SalaryModelINR:
+    return SalaryModelINR.load(MODELS / "india_salary_model.joblib")
+
+
+@st.cache_resource(show_spinner="Loading the role model...")
+def role_model() -> RolePredictor:
+    return RolePredictor.load(MODELS / "india_role_model.joblib")
 
 
 @st.cache_data
 def profiles() -> pd.DataFrame:
-    return pd.read_parquet(MODELS / "role_profiles.parquet")
+    """Indian market: what each IT role asks for (Naukri postings)."""
+    return pd.read_parquet(MODELS / "india_role_profiles.parquet")
+
+
+@st.cache_data
+def salary_by_role() -> pd.DataFrame:
+    return pd.read_parquet(MODELS / "india_salary_by_role.parquet")
 
 
 @st.cache_data
 def demand() -> pd.DataFrame:
-    return pd.read_parquet(MODELS / "skill_demand.parquet")
+    return pd.read_parquet(MODELS / "india_skill_demand.parquet")
+
+
+CITIES = ["Bengaluru", "Hyderabad", "Pune", "Chennai", "Mumbai", "Delhi NCR", "Gurugram",
+          "Kolkata", "Ahmedabad", "Kochi", "Coimbatore", "Jaipur", "Remote", "Other"]
+
+
+def rupees(v: float | None) -> str:
+    """12.5 -> '₹12.5 LPA' (lakh rupees per year)."""
+    return "-" if v is None else f"₹{v:,.1f} LPA"
+
+
+def per_month(v: float | None) -> str:
+    """Yearly LPA -> rough monthly take-home before tax, e.g. '≈ ₹1.04 lakh / month'."""
+    if v is None:
+        return ""
+    m = v * 1e5 / 12
+    return f"≈ ₹{m / 1e5:,.2f} lakh / month" if m >= 1e5 else f"≈ ₹{m:,.0f} / month"
 
 
 @st.cache_data
@@ -348,8 +376,9 @@ def roles() -> list[str]:
 
 
 def ready() -> bool:
-    needed = [MODELS / f for f in ("fit_model.joblib", "salary_model.joblib",
-                                   "role_profiles.parquet", "skill_demand.parquet")]
+    needed = [MODELS / f for f in ("fit_model.joblib", "india_salary_model.joblib",
+                                   "india_role_model.joblib", "india_role_profiles.parquet",
+                                   "india_skill_demand.parquet")]
     missing = [p.name for p in needed if not p.exists()]
     if missing:
         st.error("Model files missing: " + ", ".join(missing)

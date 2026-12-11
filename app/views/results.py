@@ -53,27 +53,47 @@ def render() -> None:
            "different labels for similar jobs) and most jobs in this dataset are not tech "
            "roles. The model beats the baselines, but only modestly, so treat its verdict as a guide.")
 
-    ui.section(3, "Telling roles apart from skills")
-    r = m["role_from_skills"]
-    c = st.columns(3)
-    ui.tile(c[0], "", f'{r["accuracy"]:.0%}', f'Right role out of {r["roles"]}', T["violet"])
-    ui.tile(c[1], "", f'{r["top2_accuracy"]:.0%}', "Right role in the top 2", T["mint"])
-    ui.tile(c[2], "", f'{r["majority_baseline"]:.0%}', "Baseline: most common role",
-            T["pink"])
-    st.caption(f'{r["test_postings"]:,} held-out postings. Roles share many skills '
-               '(Data Analyst and Business Analyst both ask for SQL and Excel), which is why '
-               'ResumeMatch shows a match % for every role instead of a single answer.')
-
-    ui.section(4, "Salary estimate")
-    sm = m["salary_model"]
+    ui.section(3, "Predicting the IT role from skills (India)")
+    r = m["india_roles"]
     c = st.columns(4)
-    ui.tile(c[0], "", f'${sm["median_abs_error_usd"]:,}', "Typical error (median)", T["violet"])
-    ui.tile(c[1], "", f'${sm["mae_usd"]:,}', "Average error", T["sky"])
-    ui.tile(c[2], "", f'${sm["baseline_role_median_mae_usd"]:,}',
-            "Baseline average error (role median)", T["pink"])
-    ui.tile(c[3], "", f'{sm["r2"]:.2f}', f'R² (baseline {sm["baseline_role_median_r2"]:.2f})',
-            T["coral"])
-    st.caption(f'Trained on {sm["train_rows"]:,} and tested on {sm["test_rows"]:,} postings '
-               'in the US that published a yearly salary. Non-US salaries in this dataset are '
-               'not reliable, so they are left out. Salaries vary a lot even for the same role '
-               'and skills, so the estimate is a rough guide.')
+    ui.tile(c[0], "", f'{r["accuracy"]:.0%}', f'Right role out of {r["roles"]}', T["violet"])
+    ui.tile(c[1], "", f'{r["top3_accuracy"]:.0%}', "Right role in the top 3", T["mint"])
+    ui.tile(c[2], "", f'{r["macro_f1"]:.2f}', "Macro F1 (all roles equal)", T["sky"])
+    ui.tile(c[3], "", f'{r["majority_baseline"]:.0%}', "Baseline: most common role", T["pink"])
+    st.caption(f'{r["test_postings"]:,} held-out Naukri postings. Many IT roles share skills '
+               '(a Java Developer and a Full Stack Developer both list Java and SQL), so the app '
+               'shows your top roles with a match % instead of a single answer.')
+    acc = ui.REPORTS / "india_role_accuracy.csv"
+    if acc.exists():
+        import pandas as pd
+        t = pd.read_csv(acc).rename(columns={"role": "Role", "test_postings": "Test postings",
+                                             "accuracy": "Accuracy", "top3": "In top 3"})
+        with st.expander("Accuracy for each role"):
+            st.dataframe(t, hide_index=True, width="stretch",
+                         column_config={"Accuracy": st.column_config.ProgressColumn(
+                             format="percent", min_value=0, max_value=1),
+                             "In top 3": st.column_config.ProgressColumn(
+                             format="percent", min_value=0, max_value=1)})
+
+    ui.section(4, "Salary estimate in ₹ (India)")
+    sm = m["india_salary"]
+    a, ns, b = sm["all"], sm["with_skills_naukri"], sm["without_skills_benchmarks"]
+    c = st.columns(4)
+    ui.tile(c[0], "", f'±₹{a["median_error_lpa"]:.1f} L', "Typical error (median)", T["violet"])
+    ui.tile(c[1], "", f'{a["median_pct_error"]:.0%}', "Typical error as % of salary", T["sky"])
+    ui.tile(c[2], "", f'{a["in_10_90_range"]:.0%}', "Real salary inside our range", T["mint"])
+    ui.tile(c[3], "", f'{a["r2"]:.2f}', f'R² (baseline {a["baseline_r2"]:.2f})', T["coral"])
+    st.markdown(
+        '<table class="spec"><tr><th>Test postings</th><th>Count</th><th>Median error</th>'
+        '<th>Average error</th><th>R²</th><th>Baseline average error</th></tr>'
+        + "".join(
+            f'<tr><td>{name}</td><td>{x["test_postings"]:,}</td>'
+            f'<td>₹{x["median_error_lpa"]:.1f} L</td><td>₹{x["mae_lpa"]:.1f} L</td>'
+            f'<td>{x["r2"]:.2f}</td><td>₹{x["baseline_mae_lpa"]:.1f} L</td></tr>'
+            for name, x in [("All", a), ("Naukri (with skills)", ns),
+                            ("Salary benchmarks (no skills)", b)])
+        + '</table>', unsafe_allow_html=True)
+    st.caption(f'Trained on {sm["train_postings"]:,} Indian IT postings that showed a salary; '
+               'tested on 20% held back. L = lakh rupees per year. Baseline = median salary of '
+               'the same role and experience band. Salaries for the same role and experience '
+               'still vary a lot between companies, so the app always shows a range.')

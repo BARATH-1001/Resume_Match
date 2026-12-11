@@ -14,3 +14,6 @@ venv/
 .pytest_cache/
 .ruff_cache/
 .ipynb_checkpoints/
+
+# row-level copy of Naukri postings (CC BY-NC raw data): never commit
+models/india_jobs_summary.parquet

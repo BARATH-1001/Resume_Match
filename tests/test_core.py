@@ -79,8 +79,13 @@ def test_salary_model_learns_skill_effect(tiny):
 
 def test_analyse_and_pdfs(tiny):
     p = role_profiles(*tiny)
-    sal = SalaryModel().fit(SalaryModel.dataset(*tiny))
-    a = analyse(["sql", "excel"], p, sal, country="India")
+    from test_india import salary_rows_synthetic
+
+    from resumematch.india_models import SalaryModelINR
+
+    sal = SalaryModelINR().fit(salary_rows_synthetic(), top_skills=20)
+    a = analyse(["sql", "excel"], p, sal, exp_years=2, city="Pune")
+    assert a.salary["low"] <= a.salary["mid"] <= a.salary["high"]
     assert a.role == "Data Analyst"
     assert {"skill_name", "match_gain", "salary_gain"} <= set(a.gaps.columns)
     assert candidate_pdf(a, "Test Person").startswith(b"%PDF")
@@ -127,3 +132,15 @@ def test_build_db_and_queries(tiny, tmp_path):
     for name, q in queries.items():
         out = db.query(q, path)
         assert len(out) > 0, name
+
+
+@pytest.mark.parametrize("text,years", [
+    ("Backend engineer with 3 years of experience building APIs.", 3.0),
+    ("Over 5+ yrs of professional experience in Java", 5.0),
+    ("4.5 years experience; earlier 2 years of work experience", 4.5),
+    ("Final-year B.Sc. student, 2025", None),
+    ("Worked 3 years in Pune", None)])
+def test_guess_experience(text, years):
+    from resumematch.parse import guess_experience
+
+    assert guess_experience(text) == years

@@ -1,0 +1,35 @@
+role,test_postings,accuracy,top3
+Software Engineer,2426,0.112,0.389
+Data Engineer,687,0.563,0.836
+Frontend Developer,535,0.641,0.847
+DevOps Engineer,509,0.627,0.857
+Java Developer,496,0.688,0.833
+WordPress / PHP Developer,474,0.806,0.928
+Full Stack Developer,375,0.24,0.701
+Backend Developer,322,0.335,0.68
+.NET Developer,318,0.695,0.83
+QA / Test Engineer,268,0.743,0.825
+Machine Learning Engineer,259,0.537,0.811
+Data Scientist,222,0.55,0.887
+Cloud Engineer,220,0.145,0.618
+Flutter / React Native Developer,184,0.717,0.918
+Python Developer,174,0.598,0.764
+Android Developer,149,0.732,0.913
+SAP Consultant,139,0.871,0.964
+Solutions Architect,137,0.168,0.401
+Data Analyst,110,0.309,0.727
+C / C++ / Embedded Engineer,103,0.845,0.951
+iOS Developer,90,0.878,0.956
+Salesforce Developer,84,0.857,0.94
+Business Analyst,82,0.549,0.854
+ServiceNow / CRM Developer,65,0.877,0.892
+Project / Delivery Manager,59,0.254,0.542
+BI Developer,47,0.617,0.851
+IT Support Engineer,43,0.209,0.605
+Cybersecurity Engineer,34,0.382,0.706
+Database Administrator,25,0.72,0.88
+Network / System Administrator,23,0.565,0.652
+Game Developer,19,0.737,0.842
+UI/UX Designer,16,0.5,0.688
+Product Manager,11,0.182,0.364
+Blockchain Developer,4,1.0,1.0

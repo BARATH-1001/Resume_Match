@@ -4,8 +4,8 @@ import plotly.express as px
 import streamlit as st
 
 from resumematch.analyse import analyse
-from resumematch.parse import ResumeReadError, read_resume
-from resumematch.report import candidate_pdf, signed_money
+from resumematch.parse import ResumeReadError, guess_experience, read_resume
+from resumematch.report import candidate_pdf, signed_lpa
 from resumematch.skills import SKILLS, extract
 
 import ui
@@ -66,16 +66,30 @@ def render() -> None:
         st.warning("No skills found yet. Add your skills above to see your matches.")
         return
 
-    ui.section(3, "Your best-fit roles", "Match % = how much of what employers ask for in "
-               "that role your resume shows (skills weighted by how often postings ask for "
-               "them).")
-    prof, sal = ui.profiles(), ui.salary_model()
-    first = analyse(skills, prof, None)
-    role = st.selectbox("Target role", first.ranking["role"].tolist(), index=0)
-    a = analyse(skills, prof, sal, role=role)
+    ui.section(3, "Your experience", "Used for the salary estimate. Count only full-time "
+               "work (internships count as 0).")
+    c1, c2 = st.columns(2)
+    found_exp = guess_experience(text)
+    exp = c1.number_input("Years of work experience", 0.0, 30.0, min(found_exp or 0.0, 30.0),
+                          0.5, format="%.1f", key=f"exp_{hash(text)}",
+                          help="Filled in from your resume when it says, e.g. "
+                               "'3 years of experience'. Change it if needed.")
+    if found_exp is not None:
+        c1.caption(f"Found in your resume: {found_exp:g} years.")
+    city = c2.selectbox("City you want to work in", ui.CITIES, index=0)
+
+    ui.section(4, "Your best-fit roles", "Ranked by match % (how much of what Indian "
+               "employers ask for in that role your resume shows) together with how likely "
+               "our role model thinks your skills belong to it.")
+    prof, sal, rm = ui.profiles(), ui.salary_model(), ui.role_model()
+    first = analyse(skills, prof, None, role_model=rm)
+    top = first.ranking.head(12)
+    role = st.selectbox("Target role", first.ranking["role"].tolist(), index=0,
+                        help="Your best-fit role is selected. Pick any of the 34 IT roles.")
+    a = analyse(skills, prof, sal, role=role, exp_years=exp, city=city, role_model=rm)
 
     T = ui.theme()
-    rk = a.ranking.copy()
+    rk = top.copy()
     rk["level"] = rk["match"].map(ui.level_name)
     colors = {"Strong match": T["mint"], "Partial match": T["amber"], "Low match": T["bad"]}
     fig = px.bar(rk.sort_values("match"), x="match", y="role", orientation="h", color="level",
@@ -85,18 +99,19 @@ def render() -> None:
                  labels={"match": "Match %", "role": "", "top_missing": "Top missing"})
     fig.update_traces(textposition="outside", cliponaxis=False)
     fig.update_xaxes(range=[0, 105])
-    fig.update_yaxes(categoryorder="total ascending")
-    st.plotly_chart(ui.legend_top(ui.style_fig(fig, 360)), width="stretch",
+    fig.update_yaxes(categoryorder="array", categoryarray=rk["role"].tolist()[::-1])
+    st.plotly_chart(ui.legend_top(ui.style_fig(fig, 420)), width="stretch",
                     config=ui.NO_BAR)
+    st.caption("Top 12 of 34 IT roles shown.")
 
-    ui.section(4, f"Your result for {a.role}")
+    ui.section(5, f"Your result for {a.role}")
     pct = a.match["match"]
     core = len(a.match["matched"]) + len(a.match["missing"])
     c = st.columns(4)
     ui.tile(c[0], "", f"{pct:.0f}%", f"Match · {ui.level_name(pct)}", ui.level_color(pct))
     ui.tile(c[1], "", f"{len(a.match['matched'])} of {core}", "In-demand skills you have",
             T["violet"])
-    ui.tile(c[2], "", f"${a.salary_now:,.0f}", "Estimated US salary / year (USD)",
+    ui.tile(c[2], "", ui.rupees(a.salary_now), f"Estimated salary · {exp:g} yrs · {city}",
             T["sky"])
     best_gain = a.gaps.iloc[0] if len(a.gaps) else None
     ui.tile(c[3], "", best_gain["skill_name"] if best_gain is not None else "-",
@@ -116,19 +131,31 @@ def render() -> None:
                         f'{", ".join(extra)}</div>', unsafe_allow_html=True)
     with right, st.container(border=True):
         ui.card_title("Skills to learn next", "Ranked by how much each one raises your match")
-        g = a.gaps.rename(columns={"skill_name": "Skill",
-                                   "pct_of_postings": f"% of {a.role} postings",
-                                   "match_gain": "Match gain (pts)",
-                                   "salary_gain": "Salary change (USD/yr)"})
-        g["Salary change (USD/yr)"] = g["Salary change (USD/yr)"].map(signed_money)
-        st.dataframe(g[["Skill", f"% of {a.role} postings", "Match gain (pts)",
-                        "Salary change (USD/yr)"]], hide_index=True, width="stretch")
-    ui.say("Salaries are for the <b>US market</b>, from 2023 US postings that published a "
-           "salary. Salaries for other countries in this dataset are not reliable, so we do not "
-           "show them. Salary change = what the model predicts when that one skill is added. "
-           "Use it to compare skills, not as a salary offer.")
+        g = a.gaps.rename(columns={"skill_name": "Skill", "pct_of_postings": "Asked in",
+                                   "match_gain": "Match +", "salary_gain": "Salary +"})
+        g["Asked in"] = g["Asked in"].map(lambda v: f"{v:.0f}%")
+        g["Match +"] = g["Match +"].map(lambda v: f"+{v:.1f}")
+        g["Salary +"] = g["Salary +"].map(lambda v: signed_lpa(v, "₹"))
+        st.dataframe(g[["Skill", "Asked in", "Match +", "Salary +"]], hide_index=True,
+                     width="stretch")
+        st.caption(f"Asked in = share of {a.role} postings asking for it. Match + = match "
+                   "points gained. Salary + = change in yearly salary (₹ lakh).")
+    if a.salary:
+        lo, mid, hi = a.salary["low"], a.salary["mid"], a.salary["high"]
+        with st.container(border=True):
+            ui.card_title("Your salary estimate", f"{a.role} · {exp:g} years · {city}")
+            s1, s2, s3 = st.columns(3)
+            s1.metric("Lower end", ui.rupees(lo))
+            s2.metric("Typical", ui.rupees(mid), help=ui.per_month(mid))
+            s3.metric("Upper end", ui.rupees(hi))
+            st.caption(f"Typical {ui.rupees(mid)} {ui.per_month(mid)} (before tax). About 7 in "
+                       "10 similar Indian postings pay inside the lower-upper range.")
+    ui.say("Salaries are <b>model estimates for India in ₹ LPA</b> (lakh rupees per year), "
+           "learned from 2024-26 Indian IT job postings that showed a salary. They depend on "
+           "role, years of experience, city and skills. Salary change = what the model predicts "
+           "when that one skill is added. Use it to compare options, not as a salary offer.")
 
-    ui.section(5, "Download your report")
+    ui.section(6, "Download your report")
     c1, c2 = st.columns([2, 1])
     name = c1.text_input("Name on the report", value="Candidate")
     c2.write("")

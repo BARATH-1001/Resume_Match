@@ -57,3 +57,20 @@ def read_resume(name: str, data: bytes) -> str:
         raise ResumeReadError("Very little text was found. If this is a scanned PDF, "
                               "please upload a text-based PDF or Word file.")
     return text
+
+
+_EXP_RE = re.compile(
+    r"(\d{1,2}(?:\.\d)?)\s*\+?\s*(?:years?|yrs?)\.?\s*(?:and\s+\d{1,2}\s*months?\s*)?"
+    r"(?:of\s+)?(?:(?:total|overall|professional|work|industry|relevant|hands-on|it)\s+)*"
+    r"(?:experience|exp\b)", re.I)
+
+
+def guess_experience(text: str) -> float | None:
+    """Years of experience the resume states, e.g. '3 years of experience' -> 3.0.
+
+    Only explicit statements are used (dates are skipped: they mix study and work).
+    Returns None when the resume does not say.
+    """
+    vals = [float(m.group(1)) for m in _EXP_RE.finditer(text or "")]
+    vals = [v for v in vals if v <= 40]
+    return max(vals) if vals else None
