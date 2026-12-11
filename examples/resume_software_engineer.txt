@@ -1,0 +1,21 @@
+KAVYA NAIR
+Software Engineer | Kochi, India
+
+SUMMARY
+Backend software engineer with 3 years of experience building REST APIs and web apps.
+
+SKILLS
+Languages: Java, JavaScript, TypeScript, Python, SQL
+Frameworks: Spring Boot, Node.js, Express.js, React, Angular
+Databases: PostgreSQL, MySQL, MongoDB, Redis
+DevOps: Docker, Kubernetes, Jenkins, Git, GitLab, Linux, AWS
+Tools: Jira, Confluence
+
+EXPERIENCE
+Software Engineer, FinServe Tech (2022 - present)
+- Built payment APIs in Java and Spring Boot used by 1M+ customers.
+- Containerised services with Docker and Kubernetes; CI/CD with Jenkins.
+- Built an admin dashboard in React and TypeScript.
+
+EDUCATION
+B.E. Computer Science, 2022

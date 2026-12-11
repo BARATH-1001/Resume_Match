@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=7
+# pinned so local lint and CI lint use exactly the same rules
+ruff==0.17.6

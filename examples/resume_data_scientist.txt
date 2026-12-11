@@ -1,0 +1,22 @@
+ARJUN MEHTA
+Data Scientist | Bengaluru, India
+
+SUMMARY
+Data scientist with 2 years of experience building machine learning models for
+e-commerce: demand forecasting, churn prediction and recommendation.
+
+TECHNICAL SKILLS
+Programming languages: Python, SQL, R
+Machine learning: scikit-learn, TensorFlow, Keras, XGBoost, NLP with NLTK
+Data: pandas, NumPy, PySpark, Jupyter
+Cloud and tools: AWS (S3, SageMaker), Docker, Git, GitHub
+Visualisation: Tableau, Seaborn, Plotly
+
+EXPERIENCE
+Data Scientist, ShopKart (2023 - present)
+- Built a churn model in Python and scikit-learn that cut churn by 8%.
+- Moved feature pipelines from pandas to PySpark on AWS, 5x faster.
+- Shared results with business teams through Tableau dashboards.
+
+EDUCATION
+B.Tech Computer Science, 2023

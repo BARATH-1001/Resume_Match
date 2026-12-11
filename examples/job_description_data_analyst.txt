@@ -1,0 +1,16 @@
+Data Analyst - EdTech company (Chennai / Hybrid)
+
+We are looking for a Data Analyst to help our product and sales teams make better decisions.
+
+Responsibilities
+- Write SQL queries to pull and clean data from our PostgreSQL database.
+- Build and maintain dashboards in Power BI and Tableau.
+- Analyse learner behaviour and course completion using Python (pandas).
+- Present findings to managers with clear charts in Excel and PowerPoint.
+
+Requirements
+- Strong SQL and Excel skills.
+- Experience with Power BI or Tableau.
+- Python for data analysis.
+- Good communication skills.
+- Nice to have: statistics, A/B testing, Snowflake or BigQuery.

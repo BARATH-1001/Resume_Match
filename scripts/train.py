@@ -1,0 +1,258 @@
+"""Build data, train all models and write honest test metrics.
+
+Usage:  python scripts/train.py            (needs data/raw/*.csv, see README)
+Writes: data/processed/*.parquet, data/jobs.db, models/*, reports/metrics.json
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy import sparse
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score,
+    f1_score,
+    mean_absolute_error,
+    r2_score,
+    roc_auc_score,
+)
+
+from resumematch import data, db, matcher
+from resumematch.salary import SalaryModel
+
+ROOT = Path(__file__).resolve().parents[1]
+MODELS, REPORTS = ROOT / "models", ROOT / "reports"
+SEED = 0
+
+
+def boot_ci(y, p, fn, n=1000, seed=SEED):
+    rng = np.random.default_rng(seed)
+    vals = []
+    for _ in range(n):
+        i = rng.integers(0, len(y), len(y))
+        try:
+            vals.append(fn(y[i], p[i]))
+        except ValueError:
+            continue
+    return [round(float(np.percentile(vals, 2.5)), 3), round(float(np.percentile(vals, 97.5)), 3)]
+
+
+def fit_metrics(y, proba):
+    pred = proba.argmax(1)
+    conf = proba.max(1) >= matcher.CONFIDENT
+    return {"accuracy": round(accuracy_score(y, pred), 3),
+            "accuracy_95ci": boot_ci(y, pred, accuracy_score),
+            "macro_f1": round(f1_score(y, pred, average="macro"), 3),
+            "auc_fit_vs_nofit": round(roc_auc_score(y > 0, 1 - proba[:, 0]), 3),
+            "auc_fit_vs_nofit_95ci": boot_ci(y > 0, 1 - proba[:, 0], roc_auc_score),
+            "auc_good_vs_rest": round(roc_auc_score(y == 2, proba[:, 2]), 3),
+            "confident_share": round(float(conf.mean()), 3),
+            "confident_accuracy": round(float((pred[conf] == y[conf]).mean()), 3),
+            "n": int(len(y))}
+
+
+def embeddings(texts: list[str]) -> dict[str, np.ndarray]:
+    cache = data.PROCESSED / "fit_embeddings.npz"
+    if cache.exists():
+        z = np.load(cache, allow_pickle=False)
+        known = dict(zip(z["texts"].tolist(), z["vecs"], strict=True))
+        if all(t in known for t in texts):
+            return known
+    vecs = matcher.embed(texts)
+    np.savez_compressed(cache, texts=np.array(texts), vecs=vecs)
+    return dict(zip(texts, vecs, strict=True))
+
+
+def train_fit(metrics: dict) -> None:
+    tr = pd.read_csv(data.RAW / "fit_train.csv")
+    te = pd.read_csv(data.RAW / "fit_test.csv")
+    texts = list(pd.unique(pd.concat([tr.resume_text, tr.job_description_text,
+                                      te.resume_text, te.job_description_text])))
+    emb = embeddings(texts)
+    y = te["label"].map(matcher.LABEL_ID).to_numpy()
+
+    # baselines on the same test set
+    major = tr["label"].map(matcher.LABEL_ID).mode()[0]
+    cos = np.array([emb[a] @ emb[b] for a, b in zip(te.resume_text, te.job_description_text,
+                                                     strict=True)])
+    base = {"majority_class_accuracy": round(float((y == major).mean()), 3),
+            "embedding_cosine_only_auc_fit_vs_nofit": round(roc_auc_score(y > 0, cos), 3)}
+
+    m = matcher.FitModel().fit(tr, emb, seed=SEED)
+    official = fit_metrics(y, m.predict_proba(list(te.resume_text),
+                                              list(te.job_description_text), emb))
+
+    # stricter check: BOTH the resume and the job are new. Pick 40% of resumes and 40% of
+    # jobs as "test"; train on pairs with neither, test on pairs with both, drop the rest.
+    allp = pd.concat([tr, te], ignore_index=True)
+    rng = np.random.default_rng(SEED)
+    res_u, jd_u = allp["resume_text"].unique(), allp["job_description_text"].unique()
+    test_r = set(res_u[rng.random(len(res_u)) < 0.4])
+    test_j = set(jd_u[rng.random(len(jd_u)) < 0.4])
+    in_r = allp["resume_text"].isin(test_r)
+    in_j = allp["job_description_text"].isin(test_j)
+    m2 = matcher.FitModel().fit(allp[~in_r & ~in_j], emb, seed=SEED)
+    t2 = allp[in_r & in_j]
+    strict = fit_metrics(t2["label"].map(matcher.LABEL_ID).to_numpy(),
+                         m2.predict_proba(list(t2.resume_text), list(t2.job_description_text),
+                                          emb))
+    strict["train_pairs"] = int((~in_r & ~in_j).sum())
+
+    m.meta = {"test": official}
+    m.save(MODELS / "fit_model.joblib")
+    metrics["fit_model"] = {"official_test_split": official, "new_resumes_and_jobs": strict,
+                            "baselines": base,
+                            "note": "official split: test jobs never seen in training, but "
+                                    "most test resumes also appear in train. "
+                                    "new_resumes_and_jobs: neither was seen in training."}
+
+
+def train_roles(jobs, js, profiles, metrics: dict) -> None:
+    """Sanity check: can the skill list alone tell the roles apart? (held-out postings)"""
+    j = jobs[jobs["has_skills"]].reset_index(drop=True)
+    sk = sorted(js["skill"].unique())
+    col = {s: i for i, s in enumerate(sk)}
+    row = pd.Series(np.arange(len(j)), index=j["job_id"])
+    x = js[js["job_id"].isin(j["job_id"])]
+    X = sparse.csr_matrix((np.ones(len(x)), (row[x["job_id"]].to_numpy(),
+                                             x["skill"].map(col).to_numpy())),
+                          shape=(len(j), len(sk)))
+    y = j["job_title_short"].str.replace("Senior ", "", regex=False).to_numpy()
+    test = np.random.default_rng(SEED).random(len(j)) < 0.2
+    clf = LogisticRegression(max_iter=1000).fit(X[~test], y[~test])
+    proba = clf.predict_proba(X[test])
+    top2 = clf.classes_[np.argsort(-proba, 1)[:, :2]]
+    metrics["role_from_skills"] = {
+        "roles": int(len(clf.classes_)), "test_postings": int(test.sum()),
+        "accuracy": round(float((clf.classes_[proba.argmax(1)] == y[test]).mean()), 3),
+        "top2_accuracy": round(float((top2 == y[test][:, None]).any(1).mean()), 3),
+        "majority_baseline": round(float((y[test] == pd.Series(y[~test]).mode()[0]).mean()), 3),
+        "note": "seniority merged (Senior Data Analyst -> Data Analyst)"}
+    profiles.to_parquet(MODELS / "role_profiles.parquet", index=False)
+
+
+def train_salary(jobs, js, metrics: dict) -> None:
+    d = SalaryModel.dataset(jobs, js)
+    test = np.random.default_rng(SEED).random(len(d)) < 0.2
+    tr, te = d[~test], d[test]
+    m = SalaryModel().fit(tr, seed=SEED)
+    pred = m.predict(te)
+    med = tr.groupby("job_title_short")["salary_year_avg"].median()
+    base = te["job_title_short"].map(med).fillna(tr["salary_year_avg"].median())
+    yt = te["salary_year_avg"].to_numpy()
+    metrics["salary_model"] = {
+        "train_rows": int(len(tr)), "test_rows": int(len(te)),
+        "mae_usd": round(float(mean_absolute_error(yt, pred))),
+        "median_abs_error_usd": round(float(np.median(np.abs(yt - pred)))),
+        "r2": round(float(r2_score(yt, pred)), 3),
+        "baseline_role_median_mae_usd": round(float(mean_absolute_error(yt, base))),
+        "baseline_role_median_r2": round(float(r2_score(yt, base)), 3)}
+    final = SalaryModel().fit(d, seed=SEED)  # refit on all rows for the app
+    final.meta = metrics["salary_model"]
+    final.save(MODELS / "salary_model.joblib")
+
+
+def eval_extraction(metrics: dict) -> None:
+    """Skill finder vs. hand labels on real resume sentences it was NOT tuned on."""
+    from resumematch.skills import extract
+
+    g = pd.read_csv(ROOT / "tests" / "data" / "heldout_gold.csv")
+    found = np.array([k in extract(t) for k, t in zip(g["skill"], g["snippet"], strict=True)])
+    truth = g["is_skill"].to_numpy() == 1
+    tp, fp, fn = (found & truth).sum(), (found & ~truth).sum(), (~found & truth).sum()
+    metrics["skill_extraction"] = {
+        "snippets": int(len(g)), "true_mentions": int(truth.sum()),
+        "precision": round(float(tp / (tp + fp)), 3), "recall": round(float(tp / (tp + fn)), 3),
+        "note": "hand-labelled sentences from opensporks/resumes that contain words which "
+                "may or may not be skills (R, C, Go, Excel, Spark, Chef, ...)"}
+
+
+def export_aggregates(tables) -> None:
+    """Small tables the app ships with (the full data is too big for the repo)."""
+    jobs, js, skills = tables["jobs"], tables["job_skills"], tables["skills"]
+    m = js.merge(jobs[["job_id", "salary_year_avg"]], on="job_id")
+    demand = (m.groupby("skill").agg(postings=("job_id", "size"),
+                                     avg_salary=("salary_year_avg", "mean"),
+                                     salaried=("salary_year_avg", "count"))
+              .reset_index().merge(skills, on="skill"))
+    demand["pct_of_postings"] = demand["postings"] / jobs["has_skills"].sum()
+    demand.to_parquet(MODELS / "skill_demand.parquet", index=False)
+
+
+def _save(part: dict) -> dict:
+    """Merge this stage's metrics into reports/metrics.json (stages can run separately)."""
+    path = REPORTS / "metrics.json"
+    metrics = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    metrics.update(part, seed=SEED)
+    path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    return metrics
+
+
+def stage_build() -> None:
+    print("building tables and SQLite database ...")
+    data.build()
+    db.build_db()
+
+
+def stage_jobs() -> None:
+    """Everything that needs the 785k-row job tables (about 1.5 GB of memory)."""
+    cols = ["job_id", "job_title_short", "job_country", "job_work_from_home",
+            "job_no_degree_mention", "salary_year_avg", "has_skills"]
+    tables = {n: pd.read_parquet(data.PROCESSED / f"{n}.parquet")
+              for n in ("job_skills", "skills", "role_profiles")}
+    tables["jobs"] = pd.read_parquet(data.PROCESSED / "jobs.parquet", columns=cols)
+    tables["jobs"]["job_title_short"] = tables["jobs"]["job_title_short"].astype("category")
+    tables["job_skills"]["skill"] = tables["job_skills"]["skill"].astype("category")
+    jobs = tables["jobs"]
+    m: dict = {"data": {"jobs": int(len(jobs)),
+                        "jobs_with_skills": int(jobs["has_skills"].sum()),
+                        "job_skill_rows": int(len(tables["job_skills"])),
+                        "jobs_with_salary": int(jobs["salary_year_avg"].notna().sum()),
+                        "skills": int(len(tables["skills"]))}}
+    print("role check ...")
+    train_roles(jobs, tables["job_skills"], tables["role_profiles"], m)
+    print("salary model ...")
+    train_salary(jobs, tables["job_skills"], m)
+    export_aggregates(tables)
+    _save(m)
+
+
+def stage_fit() -> None:
+    """Resume-job fit model (loads the text model; does not need the job tables)."""
+    m: dict = {}
+    eval_extraction(m)
+    print("fit model (embeddings take a few minutes the first time) ...")
+    train_fit(m)
+    _save(m)
+
+
+STAGES = {"build": stage_build, "jobs": stage_jobs, "fit": stage_fit}
+
+
+def main() -> None:
+    """python scripts/train.py [build] [jobs] [fit]   (no argument = all three)
+
+    Run each stage in its own process so memory is freed between them."""
+    import subprocess
+    import sys
+
+    MODELS.mkdir(exist_ok=True)
+    REPORTS.mkdir(exist_ok=True)
+    chosen = [a for a in sys.argv[1:] if a in STAGES]
+    t0 = time.time()
+    if len(chosen) == 1:
+        STAGES[chosen[0]]()
+    else:
+        for name in chosen or list(STAGES):
+            print(f"== stage: {name}")
+            subprocess.run([sys.executable, __file__, name], check=True)
+    print(f"done in {time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()

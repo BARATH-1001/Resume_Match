@@ -1,0 +1,74 @@
+{
+  "data": {
+    "jobs": 785741,
+    "jobs_with_skills": 667850,
+    "job_skill_rows": 3583338,
+    "jobs_with_salary": 22003,
+    "skills": 197
+  },
+  "role_from_skills": {
+    "roles": 7,
+    "test_postings": 133526,
+    "accuracy": 0.623,
+    "top2_accuracy": 0.821,
+    "majority_baseline": 0.317,
+    "note": "seniority merged (Senior Data Analyst -> Data Analyst)"
+  },
+  "salary_model": {
+    "train_rows": 11452,
+    "test_rows": 2881,
+    "mae_usd": 26723,
+    "median_abs_error_usd": 19507,
+    "r2": 0.332,
+    "baseline_role_median_mae_usd": 29410,
+    "baseline_role_median_r2": 0.2
+  },
+  "seed": 0,
+  "skill_extraction": {
+    "snippets": 69,
+    "true_mentions": 43,
+    "precision": 0.953,
+    "recall": 0.953,
+    "note": "hand-labelled sentences from opensporks/resumes that contain words which may or may not be skills (R, C, Go, Excel, Spark, Chef, ...)"
+  },
+  "fit_model": {
+    "official_test_split": {
+      "accuracy": 0.534,
+      "accuracy_95ci": [
+        0.509,
+        0.558
+      ],
+      "macro_f1": 0.428,
+      "auc_fit_vs_nofit": 0.745,
+      "auc_fit_vs_nofit_95ci": [
+        0.721,
+        0.767
+      ],
+      "auc_good_vs_rest": 0.715,
+      "n": 1759,
+      "confident_share": 0.82,
+      "confident_accuracy": 0.575
+    },
+    "new_resumes_and_jobs": {
+      "accuracy": 0.516,
+      "accuracy_95ci": [
+        0.485,
+        0.542
+      ],
+      "macro_f1": 0.416,
+      "auc_fit_vs_nofit": 0.69,
+      "auc_fit_vs_nofit_95ci": [
+        0.66,
+        0.719
+      ],
+      "auc_good_vs_rest": 0.686,
+      "n": 1237,
+      "train_pairs": 2984
+    },
+    "baselines": {
+      "majority_class_accuracy": 0.487,
+      "embedding_cosine_only_auc_fit_vs_nofit": 0.624
+    },
+    "note": "official split: test jobs never seen in training, but most test resumes also appear in train. new_resumes_and_jobs: neither was seen in training."
+  }
+}

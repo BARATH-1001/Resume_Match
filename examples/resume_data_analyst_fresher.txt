@@ -1,0 +1,18 @@
+PRIYA SHARMA
+Aspiring Data Analyst | Chennai, India
+
+SUMMARY
+Final-year B.Sc. Statistics student who enjoys turning raw data into clear answers.
+Completed an online data analytics course and two hands-on projects.
+
+SKILLS
+Excel (pivot tables, VLOOKUP), SQL (joins, GROUP BY), Python (pandas, Matplotlib),
+Power BI dashboards, basic statistics, presentation with PowerPoint.
+
+PROJECTS
+Sales Dashboard - Built a Power BI dashboard on 50,000 retail orders; wrote SQL queries in
+MySQL to clean and join the data. Found that 3 product lines gave 60% of profit.
+Student Survey Analysis - Cleaned survey data with pandas and charted results in Matplotlib.
+
+EDUCATION
+B.Sc. Statistics, 2025 - CGPA 8.1

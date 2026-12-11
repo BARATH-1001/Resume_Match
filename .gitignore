@@ -1,0 +1,16 @@
+# downloaded datasets, processed tables and the SQLite database (rebuilt by scripts/train.py)
+/data/
+# Power BI CSV exports are large (rebuilt by scripts/export_powerbi.py)
+/powerbi/data/
+
+# The trained models (models/) and reports/ ARE committed on purpose,
+# so the app can be deployed without re-running training.
+
+# python
+__pycache__/
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
